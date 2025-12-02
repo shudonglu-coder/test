@@ -26,7 +26,10 @@ async def main():
             await page_instance.goto("https://shopeefood.vn/", timeout=0)
             
             # 等待页面加载完成（无超时）
-            await page_instance.wait_for_load_state("networkidle", timeout=0)
+            await page_instance.wait_for_load_state("load", timeout=0)
+
+            # 页面空闲后执行一次 JS 注入
+            await execute_js_injection()
             
             # 无限期保持浏览器打开
             while True:
@@ -140,15 +143,6 @@ async def handle_route(route):
     
     print(f"拦截到请求: {url}")
     
-    # 检查是否是我们要拦截的特定请求
-    if url == "https://ubt.tracking.shopee.vn/v4/event_batch":
-        print("拦截到目标请求，3秒后执行JS注入")
-        # 先继续网络请求
-        await route.continue_()
-        # 创建后台任务3秒后执行JS注入
-        asyncio.create_task(schedule_js_injection())
-        return
-    
     # 检查是否是我们要拦截的特定JS文件
     if url == "https://shopeefood.vn/app/assets/js/vendor-44af7fe3567cabf1519c.js":
         # 定义本地文件映射规则
@@ -177,11 +171,6 @@ async def handle_route(route):
     # 如果不是我们要拦截的请求，或者本地文件不存在，则继续原始请求
     print(f"  -> 继续网络请求")
     await route.continue_()
-
-async def schedule_js_injection():
-    """安排JS注入任务，延时3秒执行"""
-    await asyncio.sleep(3)
-    await execute_js_injection()
 
 if __name__ == '__main__':
     # 使用现代的asyncio语法
